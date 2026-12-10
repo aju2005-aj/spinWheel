@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cyber Spin Wheel</title>
+<meta name="claude:search" content="A mobile-friendly spin the wheel game for cyber awareness. Tap SPIN to land on one of six activities: Scrambled Words, Match Cyber Pair, Strong Password, Pick the Scam, Guess Cyber World or Word Puzzle. Navy, blue, teal, yellow, purple and red wheel with a gold pointer.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#ffffff;--fg:#0f2a4d;--card:#ffffff;--muted:#5b6b82;--shadow:rgba(15,42,77,.25);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1424;--fg:#eaf0fa;--card:#16233b;--muted:#9fb0c9;--shadow:rgba(0,0,0,.6)}}
+:root[data-theme="dark"]{--bg:#0b1424;--fg:#eaf0fa;--card:#16233b;--muted:#9fb0c9;--shadow:rgba(0,0,0,.6)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--fg);font-family:"Barlow Condensed","Arial Narrow",system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:16px;text-align:center}
+h1{margin:0;font-size:clamp(26px,8vw,38px);letter-spacing:.06em;text-transform:uppercase}
+p.sub{margin:0;color:var(--muted);font-size:17px}
+.stage{position:relative;width:min(92vw,440px);aspect-ratio:1}
+canvas{width:100%;height:100%;display:block;filter:drop-shadow(0 10px 18px var(--shadow))}
+.pointer{position:absolute;left:50%;top:-6px;transform:translateX(-50%);width:0;height:0;border-left:15px solid transparent;border-right:15px solid transparent;border-top:34px solid #e5a800;filter:drop-shadow(0 2px 2px rgba(0,0,0,.4));z-index:2}
+#spin{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:21%;aspect-ratio:1;border-radius:50%;border:5px solid #0f2a4d;background:#fff;color:#0f2a4d;font:800 clamp(14px,4.4vw,20px)/1 system-ui,sans-serif;letter-spacing:.05em;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.35);z-index:3;touch-action:manipulation}
+#spin:active{transform:translate(-50%,-50%) scale(.94)}
+#spin:disabled{opacity:.7}
+#overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:20px;z-index:10}
+#overlay.show{display:flex}
+.card{background:var(--card);color:var(--fg);border-radius:20px;padding:26px 22px;width:min(88vw,340px);border-top:10px solid var(--c,#1f5fae);box-shadow:0 12px 40px rgba(0,0,0,.4);animation:pop .3s ease}
+@keyframes pop{from{transform:scale(.8);opacity:0}to{transform:scale(1);opacity:1}}
+.card .ic{font-size:48px}
+.card h2{margin:6px 0 4px;font-size:32px;text-transform:uppercase;letter-spacing:.04em}
+.card p{margin:0 0 18px;color:var(--muted);font-size:18px}
+.card button{width:100%;padding:14px;font:700 18px system-ui,sans-serif;border:0;border-radius:12px;background:var(--c,#1f5fae);color:#fff;cursor:pointer}
+</style>
+</head>
+<body>
+<h1>Cyber Spin Wheel</h1>
+<p class="sub">Tap SPIN to pick your challenge</p>
+<div class="stage">
+  <div class="pointer"></div>
+  <canvas id="wheel"></canvas>
+  <button id="spin" type="button">SPIN</button>
+</div>
+<div id="overlay"><div class="card" id="card">
+  <div class="ic" id="ic"></div>
+  <h2 id="name"></h2>
+  <p>Your challenge is ready!</p>
+  <button id="again" type="button">Spin Again</button>
+</div></div>
+<script>
+var items=[
+ {t:["SCRAMBLED","WORDS"],c:"#0f2a4d",f:"#fff",i:"🔀"},
+ {t:["MATCH","CYBER","PAIR"],c:"#1f5fae",f:"#0f2a4d",i:"🔗"},
+ {t:["STRONG","PASSWORD"],c:"#11807a",f:"#fff",i:"🔒"},
+ {t:["PICK THE","SCAM"],c:"#e5a800",f:"#0f2a4d",i:"⚠️"},
+ {t:["GUESS","CYBER","WORLD"],c:"#5b49a0",f:"#fff",i:"🌐"},
+ {t:["WORD","PUZZLE"],c:"#b82f3f",f:"#0f2a4d",i:"🧩"}
+];
+var cv=document.getElementById("wheel"),ctx=cv.getContext("2d"),S=0,rot=0,busy=false;
+var N=items.length,seg=2*Math.PI/N;
+function draw(){
+  var r=cv.width/2;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,S,S);
+  ctx.translate(r,r);
+  ctx.beginPath();ctx.arc(0,0,r-2,0,7);ctx.fillStyle="#0f2a4d";ctx.fill();
+  ctx.lineWidth=r*.012;ctx.strokeStyle="#e5a800";ctx.beginPath();ctx.arc(0,0,r*.95,0,7);ctx.stroke();
+  var R=r*.91;
+  ctx.rotate(rot);
+  for(var k=0;k<N;k++){
+    var a=-Math.PI/2+k*seg,it=items[k];
+    ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,R,a-seg/2,a+seg/2);ctx.closePath();
+    ctx.fillStyle=it.c;ctx.fill();ctx.lineWidth=r*.008;ctx.strokeStyle="rgba(255,255,255,.85)";ctx.stroke();
+    ctx.save();ctx.rotate(a);
+    ctx.fillStyle=it.f;ctx.textAlign="center";ctx.textBaseline="middle";
+    var fs=r*.088,lh=fs*1.1,tx=R*.56;
+    ctx.font="700 "+fs+"px 'Barlow Condensed','Arial Narrow',Arial,sans-serif";
+    var y0=-(it.t.length-1)*lh/2;
+    it.t.forEach(function(s,j){ctx.fillText(s,tx,y0+j*lh)});
+    ctx.font=(fs*1.1)+"px sans-serif";
+    ctx.fillText(it.i,R*.86,0);
+    ctx.restore();
+  }
+}
+function size(){
+  var d=window.devicePixelRatio||1,w=cv.clientWidth;
+  S=Math.round(w*d);cv.width=S;cv.height=S;draw();
+}
+window.addEventListener("resize",size);size();
+function ease(t){return 1-Math.pow(1-t,4)}
+function spin(){
+  if(busy)return;busy=true;
+  document.getElementById("spin").disabled=true;
+  var start=rot,extra=(6+Math.floor(Math.random()*4))*2*Math.PI+Math.random()*2*Math.PI;
+  var dur=4600,t0=null;
+  function step(ts){
+    if(!t0)t0=ts;
+    var p=Math.min((ts-t0)/dur,1);
+    rot=start+extra*ease(p);draw();
+    if(p<1)requestAnimationFrame(step);else done();
+  }
+  requestAnimationFrame(step);
+}
+function done(){
+  var a=((-rot)%(2*Math.PI)+2*Math.PI)%(2*Math.PI);
+  var idx=Math.round(a/seg)%N,it=items[idx];
+  document.getElementById("ic").textContent=it.i;
+  document.getElementById("name").textContent=it.t.join(" ");
+  document.getElementById("card").style.setProperty("--c",it.c);
+  document.getElementById("overlay").classList.add("show");
+  if(navigator.vibrate){try{navigator.vibrate(120)}catch(e){}}
+}
+document.getElementById("spin").addEventListener("click",spin);
+document.getElementById("again").addEventListener("click",function(){
+  document.getElementById("overlay").classList.remove("show");
+  busy=false;document.getElementById("spin").disabled=false;
+});
+</script>
+</body>
+</html>
